@@ -25,7 +25,7 @@ This makes satzanalyse the first consumer of the greek-api client bundle (`docs/
 User pastes Greek text (≤ 1,500 characters, normalised to NFC)
         │
         ▼
-greek-api client bundle (once at page load via SA.init(), CORS + 1-day cache)
+greek-api client bundle (once at page load via SA.init(), CORS, ETag revalidation)
         │      https://greek-api.quoctanvn.workers.dev/bundle/
         │      ES modules: Engine + normalizeForm + api.version()
         │      fetch: greek-core-dict.tsv → in-memory index (~75 ms)

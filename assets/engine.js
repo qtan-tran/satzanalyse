@@ -16,8 +16,9 @@ var SA = (function () {
   'use strict';
 
   /* The greek-api deployment that serves the engine bundle. The bundle
-   * is static (unmetered on the free tier), CORS-enabled and cached
-   * for a day; the page works as a pure client (0 Worker quota). */
+   * is static (unmetered on the free tier) and CORS-enabled; responses
+   * revalidate via ETag on every load, so a new core deploy is picked
+   * up immediately. The page works as a pure client (0 Worker quota). */
   var BUNDLE_BASE = 'https://greek-api.quoctanvn.workers.dev/';
 
   /* Input threshold per paste run (fixed by the owner, shown in UI + docs). */

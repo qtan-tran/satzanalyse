@@ -7,12 +7,12 @@ This repository is developed and maintained by **Quoc-Tan Tran**, **Postdoctoral
 ## Getting started
 
 - **Online** (once GitHub Pages is enabled): https://qtan-tran.github.io/satzanalyse/
-- **Offline**: download the repository, open `index.html` in a browser – everything runs locally, no installation, no internet required.
+- **Offline**: download the repository, open `index.html` in a browser – no installation. The analysis engine (dictionary + morphology) loads once from the **greek-api client bundle** at page load, so dictionary lookups need a connection; without one the tool still builds the frame, just without glosses and form hints.
 
 ## Workflow
 
 1. Paste Greek text (max **1,500 characters** ≈ 15–20 sentences per run) into the text box. Your input is normalised to Unicode NFC, so decomposed or inconsistently encoded text still matches cleanly.
-2. The tool splits sentences, tokenises word blocks, looks words up in the **core dictionary of ~6,200 classical Greek words** (built from the Perseus Vocabulary Tool, the DCC Greek core list and Middle Liddell; when a direct lookup misses, it strips a case/personal ending and the ἐ- augment and guesses back to the dictionary, labelled "(ending stripped)"), suggests **morphology from per-class ending tables** (closed-class forms are certain; ending guesses carry a "?"), and generates the **analysis frame**: per sentence a three-layer word-block diagram, a "translation by sense groups" table, a verb table, the seven analysis steps, and a translation box; then PART 2 with vocabulary (in order of appearance, unique; pre-filled where found), pattern boxes and an automatic endings table.
+2. The tool splits sentences, tokenises word blocks, looks words up in the **core dictionary of ~6,200 classical Greek words** served by the [greek-api](https://github.com/qtan-tran/greek-api) core (built from the Perseus Vocabulary Tool, the DCC Greek core list and Middle Liddell; when a direct lookup misses, the core strips a case/personal ending and the ἐ- augment and guesses back to the dictionary, labelled "(ending stripped)"), suggests **morphology from per-class ending tables** (closed-class forms are certain; ending guesses carry a "?"), and generates the **analysis frame**: per sentence a three-layer word-block diagram, a "translation by sense groups" table, a verb table, the seven analysis steps, and a translation box; then PART 2 with vocabulary (in order of appearance, unique; pre-filled where found), pattern boxes and an automatic endings table.
 3. Download the two files: `satzanalyse.html` (open and fill in with any editor, print to PDF via the browser) and `satzanalyse.tex` (compile via Overleaf/XeLaTeX – see the **Guide** page).
 4. The blank cells are **the point of the method**: the tool never fabricates an analysis. Anything not found in the dictionary (or ambiguous between words) stays blank for you to look up and fill in. Want a fully completed frame (functions + colours + sense-group translations + exact morphology)? Ask for an analysis directly in the chat and receive a pre-filled frame.
 
@@ -23,7 +23,8 @@ This repository is developed and maintained by **Quoc-Tan Tran**, **Postdoctoral
 | [graecum-vn](https://github.com/qtan-tran/graecum-vn) | Vietnamese Ancient Greek course portal, 48 lessons + 10 review lessons |
 | [ancient-greek-toolkit](https://github.com/qtan-tran/ancient-greek-toolkit) | Lookup tool hub: lexica, texts, typing, practice, reference |
 | [satzanalyse-vn](https://github.com/qtan-tran/satzanalyse-vn) | The Vietnamese edition of this sentence-analysis platform |
-| **satzanalyse** (this repository) | The English edition: global audience, improved engine and a 6,207-word core dictionary |
+| [greek-api](https://github.com/qtan-tran/greek-api) | The shared morphology core behind this tool: public API + client bundle |
+| **satzanalyse** (this repository) | The English edition: global audience, running on the greek-api core |
 
 ## Repository structure
 
@@ -31,21 +32,22 @@ This repository is developed and maintained by **Quoc-Tan Tran**, **Postdoctoral
 index.html            Main tool
 guide.html            Usage guide + how to export a PDF
 corpus.html           Sample corpus (Part 3): fully analysed sentences as worked examples
-assets/               style.css + dict.js (Part 2: core dictionary, client-side embedded TSV)
-                      + morph.js (Part 2: morphology tables, closed-class + endings per class)
-                      + engine.js + exporter-html.js + exporter-tex.js
+assets/               style.css + engine.js (adapter over the greek-api client bundle)
+                      + exporter-html.js + exporter-tex.js
 data/                 corpus.js (Part 3) – sample sentences, hand analysis + fill data
 docs/                 ARCHITECTURE · ROADMAP · COPYRIGHT · FORMAT-SPEC · STYLE-AND-CONVENTIONS
 ```
 
+The dictionary and the morphology engine live in [greek-api](https://github.com/qtan-tran/greek-api) and load client-side from its bundle (https://greek-api.quoctanvn.workers.dev/bundle/): 0 server calls, 0 quota, and every core fix arrives with the next bundle deploy.
+
 ## Roadmap
 
-See `docs/ROADMAP.md`: Part 1 frame + shell + docs ✅ → Part 2 core dictionary (6,207 words with explicit stems and POS classes) + engine lookups + morphology incl. 3rd declension, contract and -μι verbs, participles and the perfect → Part 3 sample corpus (John + Xenophon) + polish.
+See `docs/ROADMAP.md`: Part 1 frame + shell + docs ✅ → Part 2 core dictionary + engine lookups + morphology ✅ → Rebuild on the greek-api client bundle ✅ → Part 3 sample corpus (John + Xenophon) + polish.
 
 ## License
 
 - **Code**: MIT (see `LICENSE`).
 - **Content** (docs, analysis frames, corpus): CC BY-SA 4.0 – https://creativecommons.org/licenses/by-sa/4.0/
-- **Dictionary data** in `assets/dict.js` builds on the Perseus Vocabulary Tool (CC BY-SA), the DCC Greek Core Vocabulary (CC BY-SA) and Middle Liddell (public domain); attribution is kept in the file header and in `docs/COPYRIGHT.md`.
+- **Dictionary data** (served by [greek-api](https://github.com/qtan-tran/greek-api), not packaged here) builds on the Perseus Vocabulary Tool (CC BY-SA), the DCC Greek Core Vocabulary (CC BY-SA) and Middle Liddell (public domain); attribution is kept in `docs/COPYRIGHT.md` and in the greek-api repository.
 
 When citing or reusing, credit: "satzanalyse – Quoc-Tan Tran, https://github.com/qtan-tran/satzanalyse, CC BY-SA 4.0 (content) + MIT (code)".

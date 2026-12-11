@@ -38,6 +38,7 @@ Want a fully completed frame (functions + colours + sense-group translations + e
   <button id="btn-run">Build analysis frame</button>
   <button id="btn-example" class="ghost">Try a sample sentence</button>
 </div>
+<p class="note" id="engine-status">Analysis engine: loading the dictionary from the greek-api client bundle…</p>
 
 <h2 class="sec">Result</h2>
 
@@ -65,13 +66,12 @@ Want a fully completed frame (functions + colours + sense-group translations + e
 
 <footer class="site">
   satzanalyse · Compiled by Quoc-Tan Tran · Content CC BY-SA 4.0 · Code MIT<br>
+  Dictionary + morphology engine: <a href="https://github.com/qtan-tran/greek-api" target="_blank">greek-api</a> (loaded client-side)<br>
   When citing or reusing, credit: "satzanalyse – Quoc-Tan Tran, https://github.com/qtan-tran/satzanalyse"
 </footer>
 
 </div>
 
-<script src="assets/dict.js"></script>
-<script src="assets/morph.js"></script>
 <script src="assets/engine.js"></script>
 <script src="assets/exporter-html.js"></script>
 <script src="assets/exporter-tex.js"></script>
@@ -118,6 +118,18 @@ Want a fully completed frame (functions + colours + sense-group translations + e
     }
   });
   countChars();
+
+  /* Load the greek-api engine bundle once at page load; the status line
+   * reports the core versions. If it cannot load (offline, blocked),
+   * lookups answer null and the frame is still generated - just without
+   * glosses and form hints (honest degradation, no blocking). */
+  var elEngine = document.getElementById('engine-status');
+  SA.init().then(function (info) {
+    elEngine.textContent = 'Analysis engine: greek-api ' + info.engine + ' · dictionary ' + info.data +
+      ' · ' + info.entries.toLocaleString('en-US') + ' entries (loaded client-side, no server calls).';
+  }).catch(function () {
+    elEngine.textContent = 'Analysis engine offline: the dictionary could not be loaded (check the connection and reload). You can still build the frame; glosses and form hints stay blank.';
+  });
 
   function fail(msg) {
     elErr.textContent = msg;

@@ -30,9 +30,9 @@
 
 ## 5. Code conventions
 
-- Plain ES5-compatible JS (var, function), no modules, no framework; data loads via global variables (`window.SA_DICT`, `window.SA_MORPH`, `window.SA_CORPUS`).
+- Plain ES5-compatible JS (var, function), no framework; the adapter dynamically imports the greek-api ES module bundle at runtime (no build step). Future site data (corpus) loads via global variables (`window.SA_CORPUS`).
 - Code comments in English, using the terminology of §1.
-- No fetch() of local data (CORS on file://) – see ARCHITECTURE §3.
+- No fetch() of local data (CORS on file://); the one cross-origin load is the greek-api bundle (CORS-enabled static assets) – see ARCHITECTURE §3.
 - Every JS file must pass: balanced brackets/braces, even ASCII quote counts per string line; all packaged data NFC.
 
 ## 6. QA before pushing (mandatory sweep)

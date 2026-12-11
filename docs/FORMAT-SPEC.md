@@ -58,9 +58,9 @@ Structure mirrors §2 (`\begin{satz}` frames, `\w` blocks as comments for the le
 
 `SA.STEPS` holds the seven method prompts verbatim (find finite verbs / subjects / word blocks / government / AcI / negation / translation). Both exporters render them as-is; the .tex keeps the enumerate order.
 
-## §5 Core dictionary (assets/dict.js, Part 2)
+## §5 Core dictionary (served by the greek-api core)
 
-Load: `<script src="assets/dict.js">` before `engine.js`; sets `window.SA_DICT` = TSV string (an object with a `.tsv` property is also accepted defensively). Schema, one entry per line, tab-separated, no header:
+Load: `SA.init()` (called once at page load, assets/engine.js) dynamically imports the greek-api client bundle (`Engine`, `normalizeForm`, `api.version()`) from https://greek-api.quoctanvn.workers.dev/bundle/ and fetches `greek-core-dict.tsv` (6,210 entries, CORS + 1-day cache, static assets, 0 Worker quota). The dictionary is no longer packaged in this repository; sources and licenses: `docs/COPYRIGHT.md` §4 and the greek-api repository. Schema, one entry per line, tab-separated, no header:
 
 ```
 lemma \t stem(s) \t pos \t gloss
@@ -71,29 +71,25 @@ lemma \t stem(s) \t pos \t gloss
 - pos: Perseus-style class code (see §7).
 - gloss: concise English, 1–3 senses.
 
-Sources and licenses: Perseus Vocabulary Tool (CC BY-SA), DCC Greek Core Vocabulary (CC BY-SA), Middle Liddell (PD) – see `docs/COPYRIGHT.md` §4.
+Lookup: `dictLookup(token)` → greek-api `engine.lookup(normalizeForm(token))` (NFC + lowercase + grave-to-acute, so capital letters match). The four tiers (accent-exact with editorial keys → accents folded, breathings kept → breathings folded → base letters), stem stripping with augment/preverb/reduplication/ψ-ξ rebuilds, coverage scoring with the rank-gap tie-break and the known limits are implemented and documented in the greek-api repository (`docs/API.md`, `docs/ACCURACY.md`, `docs/DECISIONS.md` D12-D14); this tool pins nothing and inherits core fixes with the next bundle deploy. The adapter maps the result to the unchanged Part 1 entry shape:
 
-Lookup (engine `dictLookup`), as implemented in Part 2. All keys fold input with `toLowerCase()` first, so capital letters (Ἐν, Σωκράτης, all-caps) match. Indexes are built once at first use, in ~75 ms (owner's staff requirement), then:
+```
+{ lemma, stems, pos, gloss, derived, tier }
+```
 
-1. **Tier A (accent-exact)**: NFC, grave → acute, elision apostrophe trimmed. Only for the rare accent-only homonyms (ἦν/ἤν). Below the lemma keys, editorial keys claim: article obliques, elisions (δι/ὑπ/ἀλλ), οὐκ/οὐχ, the εἰμί family, οἶσθα/οἶδε, φησί/φασίν, γέγονε, the ἔλαβον family.
-2. **Tier 0**: accents folded, breathings, subscript iota and diaeresis kept.
-3. **Tier 1**: breathings and iota folded too.
-4. **Tier 2**: base characters only, only for keys of 2+ base characters (final ς folded to σ everywhere).
-5. **Tier 3 (stem stripping)**: candidates = the bare token, plus movable-ν stripped (only after a vowel: πολεσιν), the ἐ- augment stripped, temporal augment (ω → ο, η → ε/α, ει → ι), augment after a preverb (restored or dropped, so κατέλαβεν reaches λαμβάνω both ways), perfect reduplication (λε-λυ-κα). Sigmatic clusters ψ/ξ expand to π/β/φ + σ and κ/γ/χ/σσ + σ. Each candidate is stripped by every ending of the class tables; the remaining stem must hit the stem index, built from the stem column plus derived stems (-μα neuters +τ, -ις minus σ, vowel-final lemmas, -ος/-ον lemmas minus, contract verbs minus their vowel plus the η/ω grades). The entry's POS class gates which tables apply, and gender-class "bad" endings reject impossible readings (a 1st-declension feminine never takes -ου, a neuter never -ας).
-   Coverage scoring: stem length + ending length + 2 × augment/reduplication credit, +1 for a verb reading of a subscript-iota token, +1 for the contracted -όω 3 Sg. (δηλοῖ = δηλό-ει). The best coverage wins; on a tie the more frequent lemma wins only if the rank gap is at least 300 rows (TSV order = corpus frequency), otherwise the form is genuinely ambiguous → null (never guess).
+`derived` = the lemma was reconstructed by stripping an ending (tier "ending", rendered "(ending stripped)"); ambiguous or unknown forms answer null (never a guess).
 
-Stem claims resolve by rank (λόγος keeps "λογ" over the rare λογάς), lemma keys (tiers A to 2) stay strictly ambiguous. Known limits: stem collisions are rank-decided (documented); ambiguous forms return null (τί/τι, τύποι); a few feminine -ος nouns carry a masculine POS in the TSV, so the gender hint can be wrong while the lemma is right; some -ης adjectives vs nouns are a best-guess POS.
+## §6 Morphology (served by the greek-api core)
 
-## §6 Morphology (assets/morph.js, Part 2)
+`morphLookup(token, entry)` → greek-api `engine.morph(normalizedToken, entry)`. The closed-class exact table and the eight ending tables (noun12, noun3, verb incl. the contracted -όω 3 Sg., sig, theta, verbMid, part, perf) live in the core; the entry's POS class gates the table choice (particles/conjunctions/prepositions/adverbs → "invariable"; without an entry the noun tables are tried first, then the verb tables). The adapter maps the core's MorphHint to the unchanged Part 1 shape:
 
-`window.SA_MORPH` = `{ exact: {…}, noun12: [[ending, analysis], …], noun3: […], verb: […], sig: […], theta: […], verbMid: […], part: […], perf: […] }` as implemented: eight tables, endings are folded with the same rules as the dictionary keys (final ς → σ).
+```
+{ cat, a (analysis note), e (matched ending), conf, f (features) }
+```
 
-- **exact**: closed-class forms (articles, familiar pronouns, εἰμί forms; grave/acute variants both indexed). Result confidence **conf 2** (stated without "?").
-- **ending tables**: noun12 (1st/2nd declension), noun3 (3rd declension), verb (thematic + contract, incl. the contracted 3 Sg. -οι of -όω verbs), sig (sigmatic aorist/future), theta (-θη aorist passive), verbMid (middle/passive), part (participle), perf (perfect). The entry's POS class gates the table choice; without an entry the noun tables are tried first, then the verb tables (never merged).
-- **Invariable**: particle/conjunction/preposition/adverb with a dictionary entry → `invariable`, conf 2.
-- Output `{cat, a (analysis string), e (ending), conf}`; **conf 1** guesses carry "?" in both exporters; at most **two** analyses, most likely first (fixed convention).
-- Final iota subscript (ῃ/ᾳ/ῳ): Dat. Sg. (noun) or 2nd Sg. present middle/passive (verb) – options by POS class.
-
+- exact closed-class forms and invariables → **conf 2** (stated plainly); ending guesses → **conf 1**, rendered with "?" in both exporters.
+- `e` is the matched ending; the core stores folded endings (final ς → σ), the adapter restores the final ς so the endings table shows real orthography (-ους, -οις). Rebuild bug fix: the old engine shipped the ending with a leading dash and the exporters prepended another one, rendering "--ουσ"; both exporters now show a single dash.
+- Final iota subscript (ῃ/ᾳ/ῳ): Dat. Sg. (noun) or 2 Sg. present middle/passive (verb), chosen by POS class; these hints carry no ending (`e` empty), so they never appear in the endings table.
 ## §7 POS codes
 
 | Code | Meaning |
@@ -109,6 +105,8 @@ Stem claims resolve by rank (λόγος keeps "λογ" over the rare λογάς)
 | V-I | irregular verb (εἰμί, εἶπον, οἶδα, φημί, …) |
 | PRON-PERS/REFL/DEMO/REL/INTERR/INDEF/POSS/RECIP | pronoun classes |
 | ADV, CONJ, PREP, PART, INTERJ, NUM | indeclinables and numerals |
+
+The vocabulary table shows the code as-is (compact, standard); the Guide page explains the abbreviations.
 
 The vocabulary table shows the code as-is (compact, standard); the Guide page explains the abbreviations.
 
@@ -137,6 +135,6 @@ sf = {
 
 `data/corpus.js` sets `window.SA_CORPUS = { items: [...] }`, item = `{ id, source, focus, title, subtitle, greek, tr, sentences, patterns }` (+ lesson/section grouping fields as needed); `corpus.html` renders the gallery (lazy iframe `srcdoc` via `SA_HTML.build(model, fill)`, blob download per item). The `.tex` export never receives fill.
 
-## §9 Part 1 scope note
+## §9 Scope note (graceful degradation)
 
-Without `assets/dict.js` + `assets/morph.js` loaded, `SA.dictLookup` and `SA.morphLookup` return null (the engine checks for the data before doing anything) and the exported frames stay blank: graceful behaviour, not a regression. Part 2 ships both files. The exporters already consume the Part 2 entry shape `{lemma, stems, pos, gloss, derived}` and morph shape `{cat, a, e, conf}` so that Part 2 lands without touching them.
+Until `SA.init()` resolves, and whenever the greek-api bundle cannot load (offline, blocked), `SA.dictLookup` and `SA.morphLookup` return null and the exported frames stay blank: graceful behaviour, not a regression. The exporters consume the unchanged Part 1 entry shape `{lemma, stems, pos, gloss, derived}` and morph shape `{cat, a, e, conf}`, so the rebuild landed without touching them.

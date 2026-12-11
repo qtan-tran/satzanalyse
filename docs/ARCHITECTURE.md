@@ -41,17 +41,21 @@ assets/engine.js (thin adapter)  split sentences (. · ; ! + line breaks) →
         ▼
 intermediate model  { title, subtitle, sentences[{n, greek, tokens}],
         │            vocab[unique, in order of appearance] }
+        ▼
+SA.autofill(model)  per sentence: function suggestions (heuristic "?"),
+        │           sense-group renderings + grammar notes, finite-verb
+        │           table, translations; null when the engine is offline
         ├──► assets/exporter-html.js → satzanalyse.html (self-contained, print CSS)
         └──► assets/exporter-tex.js  → satzanalyse.tex (XeLaTeX/Overleaf)
         ▼
-The learner fills in the blanks (functions, forms, glosses, translations)
+The learner verifies the "?" suggestions and completes what stayed blank
         ▼
 PDF export: print the HTML from the browser, or compile the .tex (guide.html)
 ```
 
 If the bundle cannot load (offline, blocked), `SA.init()` rejects, the status line says so and the rest of the pipeline still runs: the frame is generated, only glosses and form hints stay blank. The tool never blocks on the network.
 
-The "fill it in yourself" step is deliberate, not a gap: the tool's philosophy is to **never fabricate an analysis**. The dictionary pre-fills what it finds; morphology hints come in two confidence levels: closed-class forms are certain, ending guesses always carry a "?" to verify. The sample corpus (Part 3) is the separate branch: `corpus.html` loads `data/corpus.js` (hand analyses, reviewed) and calls the exporter with the fill API `{hint, tr, sentences[], patterns[]}` – the generated frame comes fully filled (functions, forms, glosses, sense groups, verb table, translations, pattern boxes) as a worked example.
+The philosophy changed with the owner's decision of 2026-12-11 (Part 4): the tool **supports the reader as far as mechanically possible** – every cell derivable from the dictionary + morphology is pre-filled by `SA.autofill(model)`, which both exporters consume through the fill API `{hint, tr, sentences[], patterns[]}` (FORMAT-SPEC §8): suggested sentence functions per word block (two-pass heuristics: finite verb = predicate, cases drive Akk/Dat/Attr/Vok, articles copy their block noun, articular nominative = subject vs anarthrous = predicate nominative in copula sentences), gloss-based English renderings for the sense-group rows (first dictionary sense, articles = "the", the copula mapped to its tense/person, genitives = "of ..."), per-chunk grammar notes (preposition government, verb analysis with the subject in the ending), the finite-verb table, literal/natural translations and pattern boxes from the endings table. Every machine guess carries a "?" and unknown forms are listed in the notes – the frame always states which cells are suggestions; what cannot be derived mechanically stays blank. The sample corpus (Part 3) stays the separate branch: `corpus.html` loads `data/corpus.js` (hand analyses, reviewed) and calls the same fill API – a fully filled, human-checked worked example.
 
 There is deliberately **no interactive worksheet**: the corresponding feature was built and then withdrawn in the Vietnamese edition on the owner's decision. The working standard for complete frames is the fill API above, driven by a manual analysis.
 

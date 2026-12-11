@@ -3,10 +3,11 @@
  * FORMAT-SPEC §2: sentence frame, three-layer word-block diagram,
  * sense-group table, verb table, seven steps, Part 2 (vocab ★ / pattern /
  * endings table), print CSS (one sentence per page).
- * Sample corpus fill API (FORMAT-SPEC §8): build(model, fill) takes an
- * optional fill {hint, tr, sentences[], patterns[]} that pre-fills
- * functions/forms/glosses/tables/translations/pattern boxes; without fill
- * the frame is generated blank for the learner.
+ * Fill API (FORMAT-SPEC §8): build(model, fill) takes an optional
+ * fill {hint, tr, sentences[], patterns[]} that pre-fills
+ * functions/forms/glosses/tables/translations/pattern boxes. The tool
+ * passes SA.autofill(model) (Part 4 auto-analysis); without fill the
+ * frame is generated blank (offline fallback).
  * Code: MIT License. ES5, no dependencies. */
 var SA_HTML = (function () {
   'use strict';
@@ -114,12 +115,16 @@ var SA_HTML = (function () {
     return esc(m.a) + (m.conf < 2 ? ' ?' : '');
   }
 
-  /* Word block for the sample corpus (FORMAT-SPEC §8): sf = per-sentence
-   * fill; can pre-set fn (function), form (exact analysis, no "?"),
-   * gl (gloss). The n-th occurrence (n >= 2) of a token in a sentence is
-   * addressed by the key "token#n", the first occurrence by the token. */
+  /* Word block (FORMAT-SPEC §8): sf = per-sentence fill; can pre-set fn
+   * (function), form (exact analysis, no "?"), gl (gloss). The n-th
+   * occurrence (n >= 2) of a token in a sentence is addressed by the key
+   * "token#n", the first occurrence by the token. A fn key may carry a
+   * trailing "?" (Part 4 machine suggestion): the label renders with
+   * " ?" so the learner verifies it. */
   function fnByKey(k) {
-    for (var i = 0; i < SA.FN.length; i++) if (SA.FN[i].k === k) return SA.FN[i];
+    var q = /\?$/.test(k);
+    if (q) k = k.slice(0, -1);
+    for (var i = 0; i < SA.FN.length; i++) if (SA.FN[i].k === k) return { rec: SA.FN[i], q: q };
     return null;
   }
 
@@ -128,15 +133,27 @@ var SA_HTML = (function () {
     var key = counts[token] === 1 ? token : token + '#' + counts[token];
     var e = SA.dictLookup(token);
     var m = SA.morphLookup(token, e);
-    var fnRec = sf && sf.fn ? fnByKey(sf.fn[key]) : null;
+    var fnSpec = sf && sf.fn ? fnByKey(sf.fn[key]) : null;
+    var fnRec = fnSpec ? fnSpec.rec : null;
     var color = fnRec ? SA.COLORS[fnRec.k] : '#777';
     var gl = sf && sf.gl && sf.gl[key] !== undefined ? String(sf.gl[key]) :
       (e ? shortGloss(e.gloss) : '');
     var formTx = sf && sf.form && sf.form[key] !== undefined ?
       esc(sf.form[key]) : formText(m);
+    /* underline the matched ending inside the word (the method's \en);
+     * compared through the accent fold: the hint is accent-free, the
+     * token can carry the accent on the ending (θε-όν vs ον) */
+    var wTx = esc(token);
+    if (m && m.e && token.length > m.e.length) {
+      var tail = token.slice(token.length - m.e.length);
+      if (SA.fold(tail) === SA.fold(m.e)) {
+        wTx = esc(token.slice(0, token.length - m.e.length)) +
+          '<u>' + esc(tail) + '</u>';
+      }
+    }
     return '<span class="wb" style="--c:' + color + '">' +
-      '<span class="fn">' + (fnRec ? esc(fnRec.en) : '…') + '</span>' +
-      '<span class="word">' + esc(token) + '</span>' +
+      '<span class="fn">' + (fnRec ? esc(fnRec.en) + (fnSpec.q ? ' ?' : '') : '…') + '</span>' +
+      '<span class="word">' + wTx + '</span>' +
       (gl ? '<span class="gl">' + esc(gl) + '</span>' : '') +
       '<span class="form">' + formTx + '</span></span>';
   }
@@ -319,7 +336,7 @@ var SA_HTML = (function () {
       '<div class="box"><div class="bt">Original text</div><div class="bb orig">' + orig + '</div></div>\n' +
       '<div class="box"><div class="bt">Legend</div><div class="bb">' + chipRow() +
       'Each word block has three layers: <b>sentence function</b> (top) – <b>word</b> (middle) – <b>morphological form</b> (bottom).<br>' +
-      'Blank cells = fill them in yourself – the tool never fabricates an analysis. "?" = guessed from an ending, verify it; ' +
+      '"?" = machine suggestion (function or ending guess) – verify it; "…" = the tool could not suggest: look the form up and fill it in yourself; ' +
       '"invariable" = a particle/conjunction/preposition/adverb that does not decline.<br>' +
       'Sperrstellung (hyphenated attribute position): a genitive between article and noun → three blocks in a row (article | attribute | noun).<br>' +
       'Abbreviations: Sg./Pl. = singular/plural; m./f./n. = masculine/feminine/neuter; Nom./Gen./Dat./Acc./Voc. = nominative/genitive/dative/accusative/vocative; ' +

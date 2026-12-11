@@ -26,23 +26,23 @@
 <ul class="flow">
   <li><b>Paste</b> your Greek text into the box on the <a href="index.html">Tool</a> page (keep all accents and breathings).</li>
   <li><b>Build the frame</b>: the tool splits the text into sentences (at <span class="gk">. · ; !</span> and line breaks), tokenises it into word blocks, and generates two files: a self-contained HTML worksheet and a <code>.tex</code> (LaTeX) source.</li>
-  <li><b>Fill it in</b>: the blank cells are the point of the method – the tool never fabricates an analysis. You assign the sentence function to each word block (following the colours in the legend), fill in the morphological forms, the verb table, the glosses, the sense-group table and the translations.</li>
+  <li><b>Read the auto-analysis</b>: the tool pre-fills every cell it can derive from the dictionary + morphology – suggested sentence functions for the word blocks (heuristic guesses, marked "?"), glosses, form hints, the sense-group table, the verb table and the gloss-based translations. Cells marked "?" are machine suggestions – verify them; "…" means the tool could not suggest (unknown or ambiguous form) – look it up yourself.</li>
   <li><b>Export a PDF</b> using one of the two methods in section 3 below.</li>
 </ul>
 
 <h2 class="sec">2. Structure of the analysis frame</h2>
 <h3 class="subsec">PART 1 – Sentence-by-sentence analysis</h3>
 <ul class="flow">
-  <li>One frame per sentence: a <b>three-layer word-block diagram</b> (function – word – form). The function cell is blank <span class="gk">…</span> for you to assign; the form cell carries a morphology hint: closed-class forms (articles, familiar pronouns, εἰμί) are certain; particles/conjunctions/prepositions/adverbs read "invariable"; ending guesses end with "?" – verify them; "(form?)" = the tool could not guess, fill it in yourself.</li>
-  <li><b>"Translation by sense groups" table</b>: the sentence is pre-split into chunks of about four words so you can see how the sense groups connect before translating the whole sentence. The default split is mechanical – regroup it by meaning; the two meaning columns are yours to fill in.</li>
-  <li><b>Verb table</b> with 8 columns (form | lemma | person | number | tense | mood | voice | subject): enter every finite verb form of the sentence; if the subject is not written out, note "inside the verb ending (person … number …)".</li>
+  <li>One frame per sentence: a <b>three-layer word-block diagram</b> (function – word – form). The function cell carries the tool's suggestion (marked "?") – verify it and correct it where the heuristic reads the sentence wrong; <span class="gk">…</span> = no suggestion (unknown form) – assign it yourself. The form cell carries a morphology hint: closed-class forms (articles, familiar pronouns, εἰμί) are certain; particles/conjunctions/prepositions/adverbs read "invariable"; ending guesses end with "?" – verify them; "(form?)" = the tool could not guess, fill it in yourself. Recognised endings are underlined inside the word.</li>
+  <li><b>"Translation by sense groups" table</b>: the sentence is pre-split into chunks of about four words so you can see how the sense groups connect before translating the whole sentence. The English column carries a gloss-based machine rendering (first dictionary sense per word) and the Notes column lists the per-chunk grammar – both are mechanical aids: verify them and regroup the chunks by meaning where the default split reads wrong.</li>
+  <li><b>Verb table</b> with 8 columns (form | lemma | person | number | tense | mood | voice | subject): pre-filled with every finite verb form the morphology recognises; the subject column notes the pronoun inside the verb ending. Verify each row against the sentence.</li>
   <li><b>Seven steps</b>: each step is pre-filled with its method prompt (find the verbs → subjects → word blocks → government → AcI → negation → translate). Work through them directly inside the frame.</li>
   <li><b>Translation</b>: literal version (wörtlich) → natural version (natürlich). After the last sentence comes the "Full translation" box.</li>
 </ul>
 <h3 class="subsec">PART 2 – Vocabulary and patterns</h3>
 <ul class="flow">
   <li><b>Vocabulary table</b>: every word in order of appearance, without duplicates. The lemma/POS/gloss columns are <b>pre-filled when the dictionary finds the word</b> (marked ★); blank cells = not found (an inflected form outside the dictionary, a proper name, or a form that stays ambiguous between several words) – look it up and fill it in. The "Suggested form" column guesses the morphology ("?" = verify).</li>
-  <li><b>Pattern boxes</b>: three empty boxes (Example → Rule → Recognition tip) to extract a pattern you can transfer to other examples.</li>
+  <li><b>Pattern boxes</b>: three boxes (Example → Rule → Recognition tip), pre-filled from the endings the tool recognised in your text – replace or refine them with the patterns you noticed yourself.</li>
   <li><b>Endings table</b>: pre-filled with the endings recognised in the text (ending, what it identifies, examples). Every row is a suggestion to verify; closed-class forms and indeclinable words have no ending, so they never appear here. Space remains for you to add more.</li>
 </ul>
 

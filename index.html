@@ -24,8 +24,8 @@
 
 <h2 class="sec">Enter text</h2>
 
-<div class="hint">Paste Ancient Greek (keep the accents, max <b>1,500 characters</b> ≈ 15–20 sentences per run). The tool generates an <b>analysis worksheet for you to fill in</b> – the blank cells are the parts you must analyse; the tool never fabricates an analysis.
-Want a fully completed frame (functions + colours + sense-group translations + exact morphology)? Ask for an analysis directly in the chat and receive a pre-filled frame. How to export a PDF? See the <a href="guide.html">Guide</a> page. No text to try? Press <b>Try a sample sentence</b>.</div>
+<div class="hint">Paste Ancient Greek (keep the accents, max <b>1,500 characters</b> ≈ 15–20 sentences per run). The tool generates an <b>auto-analysis frame</b>: every cell that can be derived from the dictionary + morphology is pre-filled (suggested functions, glosses, morphology, verb table, gloss-based translations). Cells marked <b>"?"</b> are machine suggestions – verify them; "…" means the tool could not suggest (look the form up yourself).
+How to export a PDF? See the <a href="guide.html">Guide</a> page. No text to try? Press <b>Try a sample sentence</b>.</div>
 
 <div class="err" id="err"></div>
 <div class="ok" id="ok"></div>
@@ -171,8 +171,8 @@ Want a fully completed frame (functions + colours + sense-group translations + e
       }
       return;
     }
-    lastHTML = SA_HTML.build(model);
-    lastTEX = SA_TEX.build(model);
+    lastHTML = SA_HTML.build(model, SA.autofill(model));
+    lastTEX = SA_TEX.build(model, SA.autofill(model));
     lastName = 'satzanalyse'; /* default file name */
 
     var nTok = 0;

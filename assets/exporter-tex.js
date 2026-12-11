@@ -5,6 +5,10 @@
  * \renewcommand label block. One deliberate deviation from the VN edition,
  * documented in FORMAT-SPEC §3: the header row of the \vtab macro is set in
  * English (Form/Lemma/Person/Number/Tense/Mood/Voice/Subject).
+ * Fill support (Part 4, FORMAT-SPEC §8): build(model, fill) renders the
+ * auto-analysis (suggested \w diagram with \en endings, filled chunks
+ * table, \vtab rows, notes, \ueb translations, pattern boxes); without
+ * fill the .tex stays a worksheet (offline fallback).
  * Code: MIT License. ES5, no dependencies. */
 var SA_TEX = (function () {
   'use strict';
@@ -112,7 +116,7 @@ var SA_TEX = (function () {
   function legendBox() {
     return '\\begin{satz}{Legend}\n' + chipsLine() + '\\\\[4pt]\n' +
       'Each word block (\\w) has three layers: sentence function (top) – word (middle) – morphological form (bottom).\\\\\n' +
-      'Blank cells = fill them in yourself – the tool never fabricates an analysis. "?" = guessed from an ending, verify it; ' +
+      '"?" = machine suggestion (function or ending guess) – verify it; "…" = the tool could not suggest: look the form up and fill it in yourself; ' +
       '"invariable" = a particle/conjunction/preposition/adverb that does not decline.\\\\\n' +
       'Sperrstellung (hyphenated attribute position): a genitive between article and noun \\textrightarrow{} three blocks in a row (article | attribute | noun).\\\\\n' +
       'Abbreviations: Sg./Pl. = singular/plural; m./f./n. = masculine/feminine/neuter; Nom./Gen./Dat./Acc./Voc. = nominative/genitive/dative/accusative/vocative; ' +
@@ -121,15 +125,34 @@ var SA_TEX = (function () {
       '\\end{satz}\n';
   }
 
-  function chunksTable(tokens) {
-    var rows = chunk(tokens).map(function (c) {
-      return esc(c.join(' ')) + ' & & \\\\';
-    }).join('\n');
+  function chunksTable(tokens, sf) {
+    var rows;
+    if (sf && sf.chunks) {
+      rows = sf.chunks.map(function (c) {
+        return '{\\grt ' + esc(c[0]) + '} & ' + esc(c[1]) + ' & ' + esc(c[2]) + ' \\\\';
+      }).join('\n');
+    } else {
+      rows = chunk(tokens).map(function (c) {
+        return esc(c.join(' ')) + ' & & \\\\';
+      }).join('\n');
+    }
     return '{\\small\\textbf{Translation by sense groups (how the meanings connect)}}\\par\\smallskip\n' +
       '{\\small\\begin{tabular}{>{\\grt}l l l}\n' + rows + '\n\\end{tabular}}\\par\\medskip\n';
   }
 
-  function vtabHint() {
+  function vtabHint(sf) {
+    var rows;
+    if (sf && sf.vtab) {
+      rows = sf.vtab.map(function (r) {
+        return '{\\grt ' + esc(r[0]) + '} & {\\grt ' + esc(r[1]) + '} & ' +
+          r.slice(2).map(esc).join(' & ');
+      }).join(' \\\\\n');
+      if (!rows) {
+        return '% (this sentence has no finite verb form – check for an ellipsis)\n' +
+          '\\vtab{ & & & & & & & \\\\}\n';
+      }
+      return '\\vtab{\n' + rows + '}\n';
+    }
     return '% (enter the finite verb forms of the sentence: person, number, tense, mood, voice, subject)\n' +
       '\\vtab{ & & & & & & & \\\\}\n';
   }
@@ -137,6 +160,45 @@ var SA_TEX = (function () {
   function stepsEnv() {
     var items = SA.STEPS.map(function (s) { return '\\item ' + esc(s); }).join('\n');
     return '\\steps{\n' + items + '\n}\n';
+  }
+
+  /* Analysis diagram from the fill (Part 4): \w blocks with the
+   * suggested function, underlined endings (\en) and the morphology
+   * cell; tokens without a suggestion stay raw words with a comment. */
+  function fnByKey(k) {
+    var q = /\?$/.test(k);
+    if (q) k = k.slice(0, -1);
+    for (var i = 0; i < SA.FN.length; i++) if (SA.FN[i].k === k) return { rec: SA.FN[i], q: q };
+    return null;
+  }
+
+  function wLine(tokens, sf) {
+    var counts = Object.create(null), out = [];
+    tokens.forEach(function (t) {
+      counts[t] = (counts[t] || 0) + 1;
+      var key = counts[t] === 1 ? t : t + '#' + counts[t];
+      var e = SA.dictLookup(t);
+      var m = SA.morphLookup(t, e);
+      var spec = sf.fn && sf.fn[key] !== undefined ? fnByKey(sf.fn[key]) : null;
+      var guess = (m && m.conf < 2) || (spec && spec.q);
+      var form = sf.form && sf.form[key] !== undefined ? String(sf.form[key]) :
+        (m ? m.a + (guess ? ' ?' : '') : '(form?)');
+      var word = esc(t);
+      if (m && m.e && t.length > m.e.length) {
+        var tail = t.slice(t.length - m.e.length);
+        /* accent fold: the hint is accent-free, the token can carry
+         * the accent on the ending (θε-όν vs ον) */
+        if (SA.fold(tail) === SA.fold(m.e)) {
+          word = '\\en{' + esc(t.slice(0, t.length - m.e.length)) + '}{' + esc(tail) + '}';
+        }
+      }
+      if (spec) {
+        out.push('\\w{' + spec.rec.k + '}{' + word + '}{' + esc(form) + '}');
+      } else {
+        out.push('% ' + t + ': function unknown – assign manually\n{\\grt ' + esc(t) + '}');
+      }
+    });
+    return out.join('\\allowbreak ') + '\\par\\medskip\n';
   }
 
   /* Dictionary hints per sentence (comments in the .tex, macros untouched). */
@@ -171,8 +233,19 @@ var SA_TEX = (function () {
       hits.join('; ') + '\n';
   }
 
-  function satzBlock(s) {
-    var line = '{\\gr ' + s.tokens.map(esc).join(' ') + '}';
+  function satzBlock(s, sf) {
+    var line;
+    if (sf && sf.fn) {
+      line = '% Auto-analysis diagram: "?" marks machine suggestions – verify.\n' +
+        '% raw: ' + s.tokens.join(' ') + '\n' +
+        wLine(s.tokens, sf);
+    } else {
+      line = '{\\gr ' + s.tokens.map(esc).join(' ') + '}\\par\\medskip\n';
+    }
+    var ueb = sf && sf.woertlich !== undefined ?
+      '\\ueb{' + esc(sf.woertlich) + '}{' + esc(sf.tr) + '}\n' :
+      '\\ueb{(fill in the literal translation)}{(fill in the natural translation)}\n';
+    var notes = sf && sf.note ? esc(sf.note) : '';
     return '\\begin{satz}{Sentence ' + s.n + ' – {\\grt ' + esc(s.greek) + '}}\n' +
       '% Analysis diagram: fill in \\w{KEY}{word block}{form} for each block.\n' +
       '% KEY in {Prad, Subj, Akk, Dat, Attr, PN, Adv, Inf, Neg, Part, AcIS, Konj, App, Vok};\n' +
@@ -180,12 +253,12 @@ var SA_TEX = (function () {
       '% underline endings with \\en{root}{ending}.\n' +
       dictHintLine(s.tokens) +
       morphHintLine(s.tokens) +
-      line + '\\par\\medskip\n' +
-      chunksTable(s.tokens) +
-      vtabHint() +
+      line +
+      chunksTable(s.tokens, sf) +
+      vtabHint(sf) +
       stepsEnv() +
-      '{\\small Notes:}\\par\\smallskip\n' +
-      '\\ueb{(fill in the literal translation)}{(fill in the natural translation)}\n' +
+      '{\\small Notes:} ' + notes + '\\par\\smallskip\n' +
+      ueb +
       '\\end{satz}\n';
   }
 
@@ -209,11 +282,15 @@ var SA_TEX = (function () {
       '"Suggested form" column: guessed from the ending tables; a "?" means verify it.}\n';
   }
 
-  function patternBoxes() {
+  function patternBoxes(pats) {
     var out = [], i;
     for (i = 1; i <= 3; i++) {
+      var p = pats && pats[i - 1];
+      var ex = p ? esc(p.ex) : '', rule = p ? esc(p.rule) : '', tip = p ? esc(p.tip) : '';
       out.push('\\begin{pat}{Pattern ' + i + '}\n' +
-        '\\textbf{Example:} \\par\n\\textbf{Rule:} \\par\n\\textbf{Recognition tip:}\n' +
+        '\\textbf{Example:} ' + ex + '\\par\n' +
+        '\\textbf{Rule:} ' + rule + '\\par\n' +
+        '\\textbf{Recognition tip:} ' + tip + '\n' +
         '\\end{pat}\n');
     }
     return out.join('\n');
@@ -248,21 +325,24 @@ var SA_TEX = (function () {
       rows + '\n' + tail + '\n\\end{tabular}\n';
   }
 
-  function build(model) {
+  function build(model, fill) {
     var title = model.title || 'Satzanalyse';
     var sub = model.subtitle || 'Ancient Greek sentence analysis';
-    var satzBlocks = model.sentences.map(satzBlock).join('\n');
+    var satzBlocks = model.sentences.map(function (s, i) {
+      return satzBlock(s, fill && fill.sentences ? fill.sentences[i] : null);
+    }).join('\n');
+    var fullTr = fill && fill.tr ? esc(fill.tr) : '(fill in the translation of the whole text)';
 
     return PREAMBLE + '\n\n' + LABEL_RENEW + '\n\n' +
       '\\begin{document}\n' +
       '\\begin{center}{\\LARGE ' + esc(title) + '}\\\\{\\large ' + esc(sub) + '}\\end{center}\n\n' +
-      '% Frame generated automatically by satzanalyse – the blank cells are for the learner to fill in.\n\n' +
+      '% Frame generated automatically by satzanalyse – auto-analysis: "?" marks a machine suggestion, verify it.\n\n' +
       origBox(model) + '\n' + legendBox() + '\n' +
       '\\clearpage\n\\section*{PART 1 – Sentence-by-sentence analysis}\n\n' +
       satzBlocks + '\n' +
-      '\\begin{satz}{Full translation}\n(fill in the translation of the whole text)\n\\end{satz}\n\n' +
+      '\\begin{satz}{Full translation}\n' + fullTr + '\n\\end{satz}\n\n' +
       '\\clearpage\n\\section*{PART 2 – Vocabulary and patterns}\n\n' +
-      vocabLongtable(model.vocab) + '\n\n' + patternBoxes() + '\n\n' +
+      vocabLongtable(model.vocab) + '\n\n' + patternBoxes(fill && fill.patterns) + '\n\n' +
       endungenTable(model.vocab) + '\n' +
       '\\end{document}\n';
   }

@@ -110,9 +110,9 @@ The vocabulary table shows the code as-is (compact, standard); the Guide page ex
 
 The vocabulary table shows the code as-is (compact, standard); the Guide page explains the abbreviations.
 
-## §8 Fill API + sample corpus (Part 3 data)
+## §8 Fill API + auto-analysis (Part 4) + sample corpus (Part 3 data)
 
-`SA_HTML.build(model, fill)` – optional second parameter; without it the frame is blank (§2). Shape:
+`SA_HTML.build(model, fill)` and `SA_TEX.build(model, fill)` – optional second parameter; without it the frame is blank (§2). Shape:
 
 ```
 fill = {
@@ -122,7 +122,7 @@ fill = {
   patterns: [ {ex, rule, tip} × 3 ]
 }
 sf = {
-  fn:  { <tokenKey>: <FN key> },      // sentence function per word block
+  fn:  { <tokenKey>: <FN key, optionally with a trailing "?"> },
   form:{ <tokenKey>: <exact analysis, no "?"> },
   gl:  { <tokenKey>: <gloss> },
   chunks: [ [greek, english, notes], … ],
@@ -131,10 +131,14 @@ sf = {
 }
 ```
 
+A fn key with a trailing `"?"` renders the label with `" ?"` (machine suggestion, Part 4); the `\w` diagram in the .tex receives the plain key and carries the `"?"` in the morphology cell.
+
+**Auto-analysis (Part 4)**: the tool passes `SA.autofill(model)` to both exporters. Per sentence it derives: `fn` from two-pass heuristics (finite verb → `Prad?`, infinitive → `Inf?`, participle → `Attr?`, cases → `Akk?`/`Dat?`/`Attr?`/`Vok?`, articles copy the following declinable's suggestion, nominative in a copula sentence → articular `Subj?` vs anarthrous `PN?`, PREP → `Adv?`, negation glosses → `Neg?`, CONJ → `Konj?`, ADV/PART/INTERJ → `Adv?`/`Part?`); `chunks` with gloss-based English (first dictionary sense; articles → "the"; εἰμί mapped to its tense/person; genitives → "of ...") and per-chunk grammar notes (preposition + governed case, finite-verb analysis with the subject in the ending); `vtab` rows for every finite verb (person, number, tense, mood, voice, subject pronoun in the ending); `woertlich`/`tr` gloss renderings; a `note` that lists forms not in the dictionary; top-level `patterns` from the endings recognised in the text. `SA.autofill()` answers `null` when the engine is not ready (offline → blank frame, §9). Everything is labelled: suggestions carry `"?"`, renderings are gloss-based, unknown forms are listed.
+
 **tokenKey**: the token itself for its first occurrence in the sentence, `token#n` for the n-th occurrence (n ≥ 2); grave/acute in the key must match the analysed text. The vocabulary table merges the author `form`/`gl` per token (first occurrence) as the tf fallback.
 
-`data/corpus.js` sets `window.SA_CORPUS = { items: [...] }`, item = `{ id, source, focus, title, subtitle, greek, tr, sentences, patterns }` (+ lesson/section grouping fields as needed); `corpus.html` renders the gallery (lazy iframe `srcdoc` via `SA_HTML.build(model, fill)`, blob download per item). The `.tex` export never receives fill.
+`data/corpus.js` sets `window.SA_CORPUS = { items: [...] }`, item = `{ id, source, focus, title, subtitle, greek, tr, sentences, patterns }` (+ lesson/section grouping fields as needed); `corpus.html` renders the gallery (lazy iframe `srcdoc` via `SA_HTML.build(model, fill)`, blob download per item).
 
 ## §9 Scope note (graceful degradation)
 
-Until `SA.init()` resolves, and whenever the greek-api bundle cannot load (offline, blocked), `SA.dictLookup` and `SA.morphLookup` return null and the exported frames stay blank: graceful behaviour, not a regression. The exporters consume the unchanged Part 1 entry shape `{lemma, stems, pos, gloss, derived}` and morph shape `{cat, a, e, conf}`, so the rebuild landed without touching them.
+Until `SA.init()` resolves, and whenever the greek-api bundle cannot load (offline, blocked), `SA.dictLookup` and `SA.morphLookup` return null, `SA.autofill()` answers null and the exported frames stay blank: graceful behaviour, not a regression. The exporters consume the unchanged Part 1 entry shape `{lemma, stems, pos, gloss, derived}` and morph shape `{cat, a, e, conf}`, so the rebuild landed without touching them.

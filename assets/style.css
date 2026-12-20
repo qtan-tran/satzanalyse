@@ -67,6 +67,15 @@ code{background:#f0f3f8;border-radius:3px;padding:1px 5px;font-size:.92em}
 kbd{font-family:system-ui,Arial,sans-serif;border:1px solid #b8c4d8;border-bottom-width:2px;
       border-radius:4px;padding:1px 6px;background:#f8fafd;font-size:.9em}
 
+/* Corpus gallery (corpus.html, Part 3) */
+.gal-item .focus{font:700 12.5px/1.4 system-ui,Arial,sans-serif;color:#7d5ba6;margin:2px 0 8px}
+.gal-item p.gk{font-size:1.12em;margin:6px 0}
+.gal-item p.tr{color:#333;margin:2px 0 10px}
+.gal-item .actions{margin:4px 0 2px}
+.gal-item .frame-slot iframe.sample{width:100%;height:900px;border:1px solid var(--border);
+      border-radius:7px;margin-top:10px;background:#fff}
+h3.sec{font:700 15px/1.4 system-ui,Arial,sans-serif;color:#44518c;margin:26px 0 4px}
+
 /* Mobile: narrower page, wrapped nav, lower preview frame */
 @media (max-width:640px){
   .page{padding:0 16px 40px}
@@ -77,4 +86,5 @@ kbd{font-family:system-ui,Arial,sans-serif;border:1px solid #b8c4d8;border-botto
   nav.site{line-height:1.9}
   nav.site a{margin-right:12px;display:inline-block}
   iframe#preview{height:400px}
+  .gal-item .frame-slot iframe.sample{height:640px}
 }

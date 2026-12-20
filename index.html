@@ -75,6 +75,7 @@ How to export a PDF? See the <a href="guide.html">Guide</a> page. No text to try
 <script src="assets/engine.js"></script>
 <script src="assets/exporter-html.js"></script>
 <script src="assets/exporter-tex.js"></script>
+<script src="data/corpus.js"></script>
 <script>
 (function () {
   'use strict';
@@ -89,11 +90,11 @@ How to export a PDF? See the <a href="guide.html">Guide</a> page. No text to try
   var elChips = document.getElementById('chips');
   var lastHTML = '', lastTEX = '', lastName = 'satzanalyse', tabURL = null;
 
-  /* Sample text: John 1:1 (public domain). */
-  var SAMPLE_TEXT = 'ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν, καὶ θεὸς ἦν ὁ λόγος.';
-
+  /* Sample text: the first corpus item (John 1:1, data/corpus.js,
+   * public domain). The full worked example lives in corpus.html. */
   document.getElementById('btn-example').addEventListener('click', function () {
-    elText.value = SAMPLE_TEXT;
+    var sample = window.SA_CORPUS && window.SA_CORPUS.items[0];
+    elText.value = sample ? sample.greek : 'ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν, καὶ θεὸς ἦν ὁ λόγος.';
     countChars();
     elText.focus();
   });

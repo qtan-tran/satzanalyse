@@ -24,16 +24,11 @@
 
 <h2 class="sec">Sample corpus</h2>
 
-<div class="hint">Each sample sentence will come with a <b>fully completed analysis frame</b>: sentence functions, exact morphology, glosses, sense-group translations, verb table, translations, grammar notes and three <b>pattern boxes</b> (Example / Rule / Recognition tip) as a model of the method. How to study with it: paste a sentence into the <a href="index.html">Tool</a>, fill in your own frame, then open the sample to <b>compare</b>.</div>
+<div class="hint">Each sample sentence comes with a <b>fully completed analysis frame</b>, verified by hand: sentence functions, exact morphology, glosses checked in context, sense-group translations, verb table, translations, grammar notes and three <b>pattern boxes</b> as a model of the method. How to study with it: paste a sentence into the <a href="index.html">Tool</a>, work through your own frame, then open the sample and <b>compare</b>.</div>
 
-<div class="box">
-  <div class="bt">Coming in Part 3</div>
-  <div class="bb">
-    The sample corpus is on the roadmap: <b>John's Gospel and Xenophon</b> (easy prose for beginners), fully analysed sentence by sentence as worked examples.
-    Until then, the <a href="index.html">Tool</a> and the <a href="guide.html">Guide</a> are fully usable, and the Vietnamese edition
-    <a href="https://qtan-tran.github.io/satzanalyse-vn/" target="_blank">satzanalyse-vn</a> shows the corpus format in action.
-  </div>
-</div>
+<p class="note" id="engine-status">Analysis engine: loading the dictionary from the greek-api client bundle…</p>
+
+<div id="gallery"><div class="hint">Preparing the corpus…</div></div>
 
 <footer class="site">
   satzanalyse · Compiled by Quoc-Tan Tran · Content CC BY-SA 4.0 · Code MIT<br>
@@ -41,5 +36,145 @@
 </footer>
 
 </div>
+
+<script src="assets/engine.js"></script>
+<script src="assets/exporter-html.js"></script>
+<script src="data/corpus.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var elStatus = document.getElementById('engine-status');
+  var elGallery = document.getElementById('gallery');
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* Build the frame HTML for one corpus item: the model comes from the
+   * engine, the fill merges the machine autofill with the curated,
+   * hand-verified analysis (SA.corpusFill, Part 3). */
+  function buildFrame(item) {
+    var model = SA.analyze(item.greek, { title: item.title, subtitle: item.subtitle });
+    if (!model || !model.ok) return null;
+    var fill = SA.corpusFill(item, model);
+    return SA_HTML.build(model, fill);
+  }
+
+  function itemBox(item) {
+    var box = document.createElement('div');
+    box.className = 'box gal-item';
+    box.setAttribute('data-id', item.id);
+
+    var bt = document.createElement('div');
+    bt.className = 'bt';
+    bt.textContent = item.title + ' · ' + item.subtitle;
+    box.appendChild(bt);
+
+    var bb = document.createElement('div');
+    bb.className = 'bb';
+
+    var focus = document.createElement('div');
+    focus.className = 'focus';
+    focus.textContent = 'Focus: ' + item.focus;
+    bb.appendChild(focus);
+
+    var gk = document.createElement('p');
+    gk.className = 'gk';
+    gk.textContent = item.greek;
+    bb.appendChild(gk);
+
+    var tr = document.createElement('p');
+    tr.className = 'tr';
+    tr.textContent = item.tr;
+    bb.appendChild(tr);
+
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+
+    var btnShow = document.createElement('button');
+    btnShow.textContent = 'Show analysis';
+    var btnDl = document.createElement('button');
+    btnDl.className = 'ghost';
+    btnDl.textContent = 'Download frame (HTML)';
+    btnDl.disabled = true;
+
+    var slot = document.createElement('div');
+    slot.className = 'frame-slot';
+    var html = null;
+
+    btnShow.addEventListener('click', function () {
+      if (slot.firstChild) {
+        slot.innerHTML = '';
+        btnShow.textContent = 'Show analysis';
+        return;
+      }
+      if (html === null) {
+        html = buildFrame(item);
+        if (html === null) {
+          btnShow.textContent = 'Analysis failed';
+          btnShow.disabled = true;
+          return;
+        }
+        btnDl.disabled = false;
+      }
+      var frame = document.createElement('iframe');
+      frame.className = 'sample';
+      frame.title = item.title + ' analysis frame';
+      frame.srcdoc = html;
+      slot.appendChild(frame);
+      btnShow.textContent = 'Hide analysis';
+    });
+
+    btnDl.addEventListener('click', function () {
+      if (html === null) return;
+      var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'satzanalyse-' + item.id + '.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    });
+
+    actions.appendChild(btnShow);
+    actions.appendChild(btnDl);
+    bb.appendChild(actions);
+    bb.appendChild(slot);
+    box.appendChild(bb);
+    return box;
+  }
+
+  function renderGallery() {
+    elGallery.innerHTML = '';
+    var items = window.SA_CORPUS.items;
+    var sources = [];
+    items.forEach(function (it) {
+      if (sources.indexOf(it.source) < 0) sources.push(it.source);
+    });
+    sources.forEach(function (src) {
+      var h = document.createElement('h3');
+      h.className = 'sec';
+      h.textContent = src;
+      elGallery.appendChild(h);
+      items.filter(function (it) { return it.source === src; })
+        .forEach(function (it) { elGallery.appendChild(itemBox(it)); });
+    });
+  }
+
+  SA.init().then(function (info) {
+    elStatus.textContent = 'Analysis engine: greek-api ' + info.engine + ' · ' +
+      info.data + ' · ' + info.entries + ' entries';
+    renderGallery();
+  }, function () {
+    elStatus.textContent = 'Analysis engine unavailable (offline?) – the corpus frames cannot be built. ' +
+      'The Guide and the Tool remain available; frames are generated in your browser, no data leaves this page.';
+    elGallery.innerHTML = '<div class="err">The greek-api client bundle could not be loaded. ' +
+      'Check your connection and reload the page.</div>';
+  });
+})();
+</script>
 </body>
 </html>

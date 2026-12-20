@@ -445,6 +445,41 @@ var SA = (function () {
     };
   }
 
+  /* Corpus fill (Part 3): merge the machine autofill with the curated,
+   * hand-verified analysis of a corpus item (data/corpus.js). The curated
+   * sentence fields (fn, chunks, tr, note and the optional per-token form
+   * and gl overrides) replace the machine suggestions, so a worked
+   * example shows verified labels without "?" and gloss renderings that
+   * fit the context. The verb table also has a curated override where the
+   * machine misreads a form (aorist vs. imperfect, deponent voice); the
+   * literal rendering stays machine-derived (deterministic). The curated
+   * pattern boxes replace the machine ending patterns. */
+  function corpusFill(item, model) {
+    var af = autofill(model);
+    if (!af) return null;
+    var sentences = af.sentences.map(function (sf, i) {
+      var cs = item.sentences && item.sentences[i];
+      if (!cs) return sf;
+      var out = {
+        fn: cs.fn || sf.fn,
+        form: cs.form || sf.form,
+        gl: cs.gl || sf.gl,
+        chunks: cs.chunks || sf.chunks,
+        vtab: cs.vtab || sf.vtab,
+        note: cs.note !== undefined ? cs.note : sf.note,
+        woertlich: sf.woertlich,
+        tr: cs.tr !== undefined ? cs.tr : sf.tr
+      };
+      return out;
+    });
+    return {
+      hint: 'Worked example: this frame was verified by hand – compare it with your own analysis.',
+      tr: item.tr || af.tr,
+      patterns: item.patterns || af.patterns,
+      sentences: sentences
+    };
+  }
+
   /* Analyse the input; returns the model for both exporters, or a friendly
    * error code. The pasted text is normalised to Unicode NFC first, so text
    * typed or pasted in decomposed form (NFD) still matches dictionary keys
@@ -489,6 +524,7 @@ var SA = (function () {
     analyze: analyze, splitSentences: splitSentences, tokenize: tokenize,
     dictLookup: dictLookup, morphLookup: morphLookup, stats: stats,
     fold: fold,
-    autofill: autofill
+    autofill: autofill,
+    corpusFill: corpusFill
   };
 })();

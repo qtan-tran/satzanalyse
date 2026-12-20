@@ -31,10 +31,10 @@ This repository is developed and maintained by **Quoc-Tan Tran**, **Postdoctoral
 ```
 index.html            Main tool
 guide.html            Usage guide + how to export a PDF
-corpus.html           Sample corpus (Part 3): fully analysed sentences as worked examples
+corpus.html           Sample corpus (Part 3): fully analysed worked examples (John 1:1, 1:3, 1:4-5 + Xenophon-style prose)
 assets/               style.css + engine.js (adapter over the greek-api client bundle)
                       + exporter-html.js + exporter-tex.js
-data/                 corpus.js (Part 3) – sample sentences, hand analysis + fill data
+data/                 corpus.js (Part 3) – sample sentences, hand-verified analysis (SA_CORPUS)
 docs/                 ARCHITECTURE · ROADMAP · COPYRIGHT · FORMAT-SPEC · STYLE-AND-CONVENTIONS
 ```
 
@@ -42,7 +42,7 @@ The dictionary and the morphology engine live in [greek-api](https://github.com/
 
 ## Roadmap
 
-See `docs/ROADMAP.md`: Part 1 frame + shell + docs ✅ → Part 2 core dictionary + engine lookups + morphology ✅ → Rebuild on the greek-api client bundle ✅ → Part 3 sample corpus (John + Xenophon) + polish.
+See `docs/ROADMAP.md`: Part 1 frame + shell + docs ✅ → Part 2 core dictionary + engine lookups + morphology ✅ → Rebuild on the greek-api client bundle ✅ → Part 4 auto-analysis fill ✅ → Part 3 sample corpus (John + Xenophon-style prose) + polish.
 
 ## License
 
